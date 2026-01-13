@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Les Loisirs - French Hobbies</title>
+    <style>
+        :root { --blue: #3b82f6; --purple: #8b5cf6; --pink: #ec4899; --green: #10b981; --orange: #f59e0b; --light: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: #e0e7ff; padding: 20px; color: #1e293b; }
+        .container { max-width: 750px; margin: 0 auto; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 4px solid white; }
+        
+        .nav { display: flex; gap: 10px; margin-bottom: 25px; background: #f1f5f9; padding: 10px; border-radius: 15px; }
+        .nav-btn { flex: 1; padding: 12px; border: none; border-radius: 10px; cursor: pointer; background: white; font-weight: bold; transition: 0.3s; }
+        .nav-btn.active { background: var(--blue); color: white; transform: scale(1.05); }
+
+        .hidden { display: none; }
+        .vocab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .card { padding: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; background: var(--light); border: 2px solid #e2e8f0; }
+        .speak-btn { font-size: 24px; cursor: pointer; background: var(--blue); color: white; border: none; border-radius: 10px; padding: 5px 12px; }
+
+        .quiz-box { text-align: center; }
+        .repeat-btn { background: var(--purple); color: white; border: none; padding: 10px 20px; border-radius: 50px; font-weight: bold; cursor: pointer; margin-bottom: 15px; }
+        .option-btn { width: 100%; padding: 15px; margin: 8px 0; cursor: pointer; border: 2px solid #e2e8f0; border-radius: 12px; background: white; font-size: 1.1em; font-weight: 500; transition: 0.2s; }
+        .option-btn:hover { border-color: var(--blue); background: #f0f9ff; }
+        
+        .sentence-display { min-height: 80px; border: 3px dashed var(--pink); margin: 20px 0; padding: 15px; font-size: 1.4em; font-weight: bold; text-align: center; background: #fff1f2; display: flex; align-items: center; justify-content: center; border-radius: 15px; flex-wrap: wrap; gap: 8px; }
+        .word-bank { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; background: #f8fafc; padding: 20px; border-radius: 15px; }
+        .word-chip { padding: 12px 20px; border: none; border-radius: 10px; cursor: pointer; background: white; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-bottom: 3px solid #cbd5e1; }
+        
+        .action-btn { width: 100%; padding: 18px; margin-top: 10px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 1.1em; color: white; }
+        .check { background: var(--green); }
+        .clear { background: var(--orange); }
+        .print-btn { background: #1e293b; margin-top: 20px; }
+        .feedback { text-align: center; font-weight: bold; margin-top: 20px; font-size: 1.3em; min-height: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="nav">
+        <button class="nav-btn active" onclick="showPart(1, this)">1. Learn</button>
+        <button class="nav-btn" onclick="showPart(2, this)">2. Vocab</button>
+        <button class="nav-btn" onclick="showPart(3, this)">3. Images</button>
+        <button class="nav-btn" onclick="showPart(4, this)">4. Phrases</button>
+    </div>
+
+    <div id="part1">
+        <h2 style="color: var(--blue)">🔊 Vocabulaire</h2>
+        <div class="vocab-grid" id="vocab-display"></div>
+    </div>
+
+    <div id="part2" class="hidden">
+        <h2 style="color: var(--purple)">🧩 Matching</h2>
+        <div class="quiz-box">
+            <button class="repeat-btn" onclick="speak(lastWord)">Listen Again 🔊</button>
+            <h1 id="q2-word">...</h1>
+            <div id="q2-options"></div>
+            <p id="q2-feedback" class="feedback"></p>
+        </div>
+    </div>
+
+    <div id="part3" class="hidden">
+        <h2 style="color: var(--orange)">📸 Pictures</h2>
+        <div class="quiz-box">
+            <button class="repeat-btn" onclick="speak(lastWord)">Listen Again 🔊</button>
+            <h1 id="q3-emoji" style="font-size: 100px;">⚽</h1>
+            <div id="q3-options"></div>
+            <p id="q3-feedback" class="feedback"></p>
+        </div>
+    </div>
+
+    <div id="part4" class="hidden">
+        <h2 style="color: var(--pink)">✍️ Sentence Builder</h2>
+        <div class="quiz-box"><h2 id="q4-target">...</h2></div>
+        <div class="sentence-display" id="sentence-box"></div>
+        <div class="word-bank" id="word-bank"></div>
+        <button class="action-btn check" onclick="checkSentence()">CHECK ANSWER</button>
+        <button class="action-btn clear" onclick="clearSentence()">START OVER</button>
+        <button class="action-btn print-btn" onclick="printResults()">PRINT MY SCORE</button>
+        <p id="q4-feedback" class="feedback"></p>
+    </div>
+</div>
+
+<script>
+    const hobbies = [
+        { fr: "jouer au foot", en: "to play soccer", emoji: "⚽" },
+        { fr: "faire de la natation", en: "to go swimming", emoji: "🏊" },
+        { fr: "écouter de la musique", en: "to listen to music", emoji: "🎧" },
+        { fr: "regarder la télé", en: "to watch TV", emoji: "📺" },
+        { fr: "jouer aux jeux vidéo", en: "to play video games", emoji: "🎮" },
+        { fr: "lire", en: "to read", emoji: "📚" },
+        { fr: "dessiner", en: "to draw", emoji: "🎨" },
+        { fr: "cuisiner", en: "to cook", emoji: "🍳" },
+        { fr: "faire du vélo", en: "to go cycling", emoji: "🚲" },
+        { fr: "danser", en: "to dance", emoji: "💃" }
+    ];
+
+    const puzzles = [
+        { en: "I like to play soccer", answer: ["J'aime", "jouer", "au", "foot"] },
+        { en: "I like to cook", answer: ["J'aime", "cuisiner"] },
+        { en: "I like to go swimming", answer: ["J'aime", "faire", "de", "la", "natation"] },
+        { en: "I like to watch TV", answer: ["J'aime", "regarder", "la", "télé"] }
+    ];
+
+    let currentPuzzle = 0;
+    let userWords = [];
+    let score = 0;
+    let lastWord = "";
+
+    function speak(txt) {
+        window.speechSynthesis.cancel();
+        let u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'fr-FR';
+        window.speechSynthesis.speak(u);
+    }
+
+    // Load Vocab
+    const grid = document.getElementById('vocab-display');
+    hobbies.forEach(item => {
+        grid.innerHTML += `<div class="card">
+            <span><b>${item.fr}</b><br><small>${item.en}</small></span>
+            <button class="speak-btn" onclick="speak('${item.fr}')">🔊</button>
+        </div>`;
+    });
+
+    function showPart(n, b) {
+        document.querySelectorAll('[id^="part"]').forEach(p => p.classList.add('hidden'));
+        document.getElementById('part' + n).classList.remove('hidden');
+        document.querySelectorAll('.nav-btn').forEach(nb => nb.classList.remove('active'));
+        b.classList.add('active');
+        if(n===2) setupQ2(); if(n===3) setupQ3(); if(n===4) setupQ4();
+    }
+
+    function setupQ2() {
+        const item = hobbies[Math.floor(Math.random()*hobbies.length)];
+        lastWord = item.fr; speak(item.fr);
+        document.getElementById('q2-word').innerText = item.en;
+        let opts = [item.fr];
+        while(opts.length < 4) {
+            let r = hobbies[Math.floor(Math.random()*hobbies.length)].fr;
+            if(!opts.includes(r)) opts.push(r);
+        }
+        opts.sort(() => Math.random() - 0.5);
+        document.getElementById('q2-options').innerHTML = opts.map(o => `<button class="option-btn" onclick="checkQ2('${o}','${item.fr}')">${o}</button>`).join('');
+    }
+
+    function checkQ2(c, r) {
+        speak(c);
+        if(c===r) { score++; document.getElementById('q2-feedback').innerText = "Correct! ✅"; setTimeout(setupQ2, 1000); }
+        else { document.getElementById('q2-feedback').innerText = "Try Again! ❌"; }
+    }
+
+    function setupQ3() {
+        const item = hobbies[Math.floor(Math.random()*hobbies.length)];
+        lastWord = item.fr; speak(item.fr);
+        document.getElementById('q3-emoji').innerText = item.emoji;
+        let opts = [item.fr];
+        while(opts.length < 4) {
+            let r = hobbies[Math.floor(Math.random()*hobbies.length)].fr;
+            if(!opts.includes(r)) opts.push(r);
+        }
+        opts.sort(() => Math.random() - 0.5);
+        document.getElementById('q3-options').innerHTML = opts.map(o => `<button class="option-btn" onclick="checkQ3('${o}','${item.fr}')">${o}</button>`).join('');
+    }
+
+    function checkQ3(c, r) {
+        speak(c);
+        if(c===r) { score++; document.getElementById('q3-feedback').innerText = "Correct! ✅"; setTimeout(setupQ3, 1000); }
+        else { document.getElementById('q3-feedback').innerText = "Try Again! ❌"; }
+    }
+
+    function setupQ4() {
+        userWords = [];
+        document.getElementById('sentence-box').innerText = "";
+        document.getElementById('q4-feedback').innerText = "";
+        document.getElementById('q4-target').innerText = puzzles[currentPuzzle].en;
+        
+        let bank = [...puzzles[currentPuzzle].answer, "le", "un", "du", "de la"].sort(() => Math.random() - 0.5);
+        document.getElementById('word-bank').innerHTML = bank.map(w => `<button class="word-chip" onclick="addWord('${w}')">${w}</button>`).join('');
+    }
+
+    function addWord(w) {
+        userWords.push(w);
+        document.getElementById('sentence-box').innerText = userWords.join(" ");
+    }
+
+    function clearSentence() {
+        userWords = [];
+        document.getElementById('sentence-box').innerText = "";
+        document.getElementById('q4-feedback').innerText = "";
+    }
+
+    function checkSentence() {
+        if(userWords.join(" ") === puzzles[currentPuzzle].answer.join(" ")) {
+            score += 10;
+            speak(userWords.join(" "));
+            document.getElementById('q4-feedback').innerText = "PERFECT! 🌟";
+            document.getElementById('q4-feedback').style.color = "var(--green)";
+            currentPuzzle = (currentPuzzle + 1) % puzzles.length;
+            setTimeout(setupQ4, 1500);
+        } else {
+            document.getElementById('q4-feedback').innerText = "Not quite, try again! ❌";
+            document.getElementById('q4-feedback').style.color = "var(--red)";
+        }
+    }
+
+    function printResults() {
+        const studentName = prompt("Enter your name for the teacher:");
+        if(!studentName) return;
+        const win = window.open('', '', 'height=600,width=800');
+        win.document.write(`<html><body style="font-family:sans-serif; text-align:center; padding:50px;">
+            <h1>French Hobbies - Progress Report</h1>
+            <hr>
+            <h2>Student: ${studentName}</h2>
+            <p style="font-size:1.5em;">Final Score: <strong>${score} points</strong></p>
+            <p>Sentences Completed: ${currentPuzzle}</p>
+            <br><br>
+            <p><em>Signed: __________________________</em></p>
+            <button onclick="window.print()">Print to PDF</button>
+        </body></html>`);
+    }
+</script>
+</body>
+</html>
